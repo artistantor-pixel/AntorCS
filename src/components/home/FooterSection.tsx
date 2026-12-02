@@ -3,14 +3,28 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePwa } from "@/context/PwaContext";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ChevronUp, ArrowUp, Mail, MessageCircle, MapPin, Phone } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  ArrowUp,
+  Mail,
+  MessageCircle,
+  MapPin,
+  Phone,
+  Download,
+  Smartphone,
+  CheckCircle2,
+} from "lucide-react";
 import { CONTACT_INFO, getWhatsAppUrl } from "@/config/contact";
 
 export default function FooterSection() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { isInstalled, canPromptInstall, triggerInstall } = usePwa();
   const [linksOpen, setLinksOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
+  const isBn = lang === "bn";
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -86,6 +100,78 @@ export default function FooterSection() {
                   <MessageCircle size={16} />
                 </a>
               </div>
+            </div>
+
+            {/* Portfolio App Download CTA Button */}
+            <div className="mt-6 max-w-sm">
+              <button
+                type="button"
+                onClick={triggerInstall}
+                className="group relative w-full overflow-hidden rounded-2xl border border-border/90 bg-gradient-to-br from-[#f7f3ec] via-white to-[#f7f3ec] p-3.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-red/40 hover:shadow-lg hover:shadow-brand-red/10 active:scale-[0.99] cursor-pointer"
+              >
+                <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-brand-red/[0.07] blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative h-11 w-11 shrink-0 rounded-xl border border-border bg-[#f7f3ec] p-1 shadow-xs">
+                      <Image
+                        src="/icons/icon-192.png"
+                        alt="Antor Biswas App"
+                        width={40}
+                        height={40}
+                        className="h-full w-full rounded-lg object-contain"
+                      />
+                      <span
+                        className={`absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                          isInstalled ? "bg-emerald-500" : "bg-brand-red"
+                        }`}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-red">
+                        <Smartphone size={11} />
+                        {isBn ? "অ্যাপ ভার্সন" : "Android · iOS · PC"}
+                      </span>
+                      <p className="truncate text-sm font-bold text-foreground">
+                        {isInstalled
+                          ? isBn
+                            ? "অ্যাপ ইনস্টল করা আছে"
+                            : "Portfolio App Installed"
+                          : isBn
+                            ? "পোর্টফোলিও অ্যাপ ডাউনলোড"
+                            : "Download Portfolio App"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-300 ${
+                      isInstalled
+                        ? "bg-emerald-500/12 text-emerald-700 border border-emerald-500/20"
+                        : "bg-foreground text-white shadow-sm group-hover:bg-brand-red"
+                    }`}
+                  >
+                    {isInstalled ? (
+                      <>
+                        <CheckCircle2 size={14} />
+                        <span>{isBn ? "চালু" : "Active"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download size={14} className="transition-transform duration-300 group-hover:translate-y-0.5" />
+                        <span>
+                          {canPromptInstall
+                            ? isBn
+                              ? "ইনস্টল"
+                              : "Install"
+                            : isBn
+                              ? "অ্যাপ নিন"
+                              : "Get App"}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </div>
+              </button>
             </div>
           </div>
 

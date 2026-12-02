@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import Navigation from "@/components/ui/Navigation";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { PwaProvider } from "@/context/PwaContext";
 import { CONTACT_INFO } from "@/config/contact";
 import { getSiteUrl } from "@/lib/seo";
 
@@ -51,6 +52,19 @@ export const metadata: Metadata = {
   publisher: CONTACT_INFO.name,
   alternates: {
     canonical: "/",
+  },
+  applicationName: "Antor Biswas",
+  appleWebApp: {
+    capable: true,
+    title: "Antor Biswas",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   robots: {
     index: true,
@@ -149,10 +163,12 @@ export default function RootLayout({
           <div className="absolute inset-0 opacity-[0.22] bg-[radial-gradient(rgba(28,27,24,0.08)_1px,transparent_1px)] [background-size:28px_28px]" />
         </div>
         <LanguageProvider>
-          <Navigation />
-          <div className="relative z-10 flex-1 flex flex-col">
-            {children}
-          </div>
+          <PwaProvider>
+            <Navigation />
+            <div className="relative z-10 flex-1 flex flex-col">
+              {children}
+            </div>
+          </PwaProvider>
         </LanguageProvider>
       </body>
     </html>
