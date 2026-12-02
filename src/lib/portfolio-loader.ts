@@ -1,6 +1,9 @@
 import prisma from "@/lib/prisma";
 import { drivePortfolioProjects, type DriveVideoItem } from "@/lib/driveData";
-import { getLiveDrivePortfolioProjects } from "@/lib/drive-sync";
+import {
+  getLiveDrivePortfolioProjects,
+  type CustomDriveSource,
+} from "@/lib/drive-sync";
 import localProjectsJson from "@/data/projects.json";
 
 export interface PortfolioProject {
@@ -73,30 +76,31 @@ function normalizeCuratedProject(raw: Record<string, unknown>): PortfolioProject
   };
 }
 
-async function getDatabaseProjects(): Promise<PortfolioProject[]> {
+async function getCustomDriveSources(): Promise<CustomDriveSource[]> {
   try {
-    const rec = await prisma.content.findUnique({ where: { id: "projects" } });
-    const list = (rec?.data as { projects?: Record<string, unknown>[] } | null)?.projects;
-    if (!Array.isArray(list)) return [];
-    const results: PortfolioProject[] = [];
-    for (const item of list) {
-      const normalized = normalizeCuratedProject(item);
-      if (normalized) {
-        results.push({ ...normalized, source: "db" });
-      }
+    const rec = await prisma.content.findUnique({ where: { id: "drive_sources" } });
+    const data = rec?.data;
+    if (
+      data &&
+      typeof data === "object" &&
+      !Array.isArray(data) &&
+      "sources" in data &&
+      Array.isArray((data as { sources?: unknown }).sources)
+    ) {
+      return (data as { sources: CustomDriveSource[] }).sources;
     }
-    return results;
+    return [];
   } catch {
     return [];
   }
 }
 
-/** Loads and merges live Google Drive showcases, DB custom projects, and curated case studies. */
+/** Loads and merges Admin-connected Google Drive links, live Drive collections, and curated studio case studies. */
 export async function getAllPortfolioProjects(): Promise<PortfolioProject[]> {
-  const [dbProjects, liveDriveProjects] = await Promise.all([
-    getDatabaseProjects(),
-    getLiveDrivePortfolioProjects().catch(() => drivePortfolioProjects),
-  ]);
+  const customSources = await getCustomDriveSources();
+  const liveDriveProjects = await getLiveDrivePortfolioProjects(customSources).catch(
+    () => drivePortfolioProjects
+  );
 
   const seenSlugs = new Set<string>();
   const merged: PortfolioProject[] = [];
@@ -108,12 +112,7 @@ export async function getAllPortfolioProjects(): Promise<PortfolioProject[]> {
     merged.push(project);
   };
 
-  // 1. Database custom projects (if user added any via /admin)
-  for (const p of dbProjects) {
-    pushUnique(p);
-  }
-
-  // 2. Live-synced Google Drive My Work showcases (updates automatically when Drive files/folders change)
+  // 1. Live Google Drive showcases (Admin Drive Links + My Work collections)
   for (const driveItem of liveDriveProjects) {
     pushUnique({
       ...driveItem,
@@ -121,7 +120,7 @@ export async function getAllPortfolioProjects(): Promise<PortfolioProject[]> {
     });
   }
 
-  // 3. Curated local studio case studies from src/data/projects.json
+  // 2. Curated local studio case studies from src/data/projects.json
   const curatedRaw = (localProjectsJson as { projects?: Record<string, unknown>[] }).projects ?? [];
   for (const raw of curatedRaw) {
     const normalized = normalizeCuratedProject(raw);

@@ -430,8 +430,8 @@ export default function PortfolioDetailClient({
           </section>
         )}
 
-        {/* Gallery Grid with Lightbox (shown for image showcases when no video archive replaces it) */}
-        {galleryImages.length > 0 && (!project.videos || project.videos.length === 0) && (
+        {/* Gallery Grid with Lightbox */}
+        {galleryImages.length > 0 && (
           <section className="py-12 md:py-16 px-6 max-w-7xl mx-auto space-y-8">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
