@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Leaf } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_ORGANIZATIONS, mergeOrganizations } from "@/lib/organizations";
@@ -51,6 +50,46 @@ const ORG_LOGOS: Record<string, OrgLogoConfig> = {
   },
 };
 
+function LogoPill({ org }: { org: string }) {
+  const config = ORG_LOGOS[org];
+
+  return (
+    <div
+      title={org}
+      className="group h-12 px-5 rounded-full bg-white/85 hover:bg-white border border-border/75 hover:border-brand-red/35 shadow-[0_2px_10px_rgba(28,27,24,0.02)] hover:shadow-sm transition-all duration-300 flex items-center justify-center gap-2.5 shrink-0"
+    >
+      {config ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={config.src}
+            alt={org}
+            className={`${config.imgClass} shrink-0 transition-transform duration-300 group-hover:scale-105`}
+          />
+          {config.variant === "emblem" && (
+            <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
+              {org}
+            </span>
+          )}
+        </>
+      ) : org === "CCJ-B" ? (
+        <>
+          <span className="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center shrink-0">
+            <Leaf size={13} />
+          </span>
+          <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
+            CCJ-B
+          </span>
+        </>
+      ) : (
+        <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
+          {org}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function SocialProofSection() {
   const { t } = useLanguage();
   const [logos, setLogos] = useState<string[]>([...DEFAULT_ORGANIZATIONS]);
@@ -73,7 +112,7 @@ export default function SocialProofSection() {
   }, []);
 
   return (
-    <section className="w-full border-y border-border/60 bg-white/40 backdrop-blur-sm py-9 md:py-11 mb-24">
+    <section className="w-full border-y border-border/60 bg-white/40 backdrop-blur-sm py-9 md:py-11 mb-24 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 flex flex-col items-center gap-6">
         {/* Minimal Centered Eyebrow */}
         <div className="flex items-center gap-2.5">
@@ -83,52 +122,24 @@ export default function SocialProofSection() {
           </p>
         </div>
 
-        {/* Clean Minimal Logo Strip */}
-        <div className="flex flex-wrap items-center justify-center gap-3 md:gap-4 w-full">
-          {logos.map((org, idx) => {
-            const config = ORG_LOGOS[org];
-
-            return (
-              <motion.div
-                key={`${org}-${idx}`}
-                initial={{ opacity: 0, y: 6 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.25) }}
-                title={org}
-                className="group h-12 px-4 sm:px-5 rounded-full bg-white/85 hover:bg-white border border-border/75 hover:border-brand-red/30 shadow-[0_2px_10px_rgba(28,27,24,0.02)] hover:shadow-sm transition-all duration-300 flex items-center justify-center gap-2.5"
-              >
-                {config ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={config.src}
-                      alt={org}
-                      className={`${config.imgClass} shrink-0 transition-transform duration-300 group-hover:scale-105`}
-                    />
-                    {config.variant === "emblem" && (
-                      <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
-                        {org}
-                      </span>
-                    )}
-                  </>
-                ) : org === "CCJ-B" ? (
-                  <>
-                    <span className="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center shrink-0">
-                      <Leaf size={13} />
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
-                      CCJ-B
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap">
-                    {org}
-                  </span>
-                )}
-              </motion.div>
-            );
-          })}
+        {/* Seamless Infinite Rolling Logo Slider */}
+        <div
+          className="logo-marquee-wrapper w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+        >
+          <div className="animate-logo-marquee flex items-center">
+            {/* Track 1 */}
+            <div className="flex items-center gap-4 shrink-0 pr-4">
+              {logos.map((org, idx) => (
+                <LogoPill key={`track1-${org}-${idx}`} org={org} />
+              ))}
+            </div>
+            {/* Track 2 (seamless loop) */}
+            <div className="flex items-center gap-4 shrink-0 pr-4" aria-hidden="true">
+              {logos.map((org, idx) => (
+                <LogoPill key={`track2-${org}-${idx}`} org={org} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

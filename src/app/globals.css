@@ -140,3 +140,23 @@ h1, h2, h3, h4, h5, h6, p, span, a, button, input, select, textarea, div {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--brand-tan);
 }
+
+@keyframes logo-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-logo-marquee {
+  display: flex;
+  width: max-content;
+  animation: logo-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.logo-marquee-wrapper:hover .animate-logo-marquee {
+  animation-play-state: paused;
+}
