@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { drivePortfolioProjects, type DriveVideoItem } from "@/lib/driveData";
+import { getLiveDrivePortfolioProjects } from "@/lib/drive-sync";
 import localProjectsJson from "@/data/projects.json";
 
 export interface PortfolioProject {
@@ -90,9 +91,12 @@ async function getDatabaseProjects(): Promise<PortfolioProject[]> {
   }
 }
 
-/** Loads and merges Google Drive showcase collections, DB custom projects, and curated case studies. */
+/** Loads and merges live Google Drive showcases, DB custom projects, and curated case studies. */
 export async function getAllPortfolioProjects(): Promise<PortfolioProject[]> {
-  const dbProjects = await getDatabaseProjects();
+  const [dbProjects, liveDriveProjects] = await Promise.all([
+    getDatabaseProjects(),
+    getLiveDrivePortfolioProjects().catch(() => drivePortfolioProjects),
+  ]);
 
   const seenSlugs = new Set<string>();
   const merged: PortfolioProject[] = [];
@@ -109,8 +113,8 @@ export async function getAllPortfolioProjects(): Promise<PortfolioProject[]> {
     pushUnique(p);
   }
 
-  // 2. Primary Google Drive My Work showcases (Branding, Motion, AI Animation, Social Media, Illustration, PDF Book)
-  for (const driveItem of drivePortfolioProjects) {
+  // 2. Live-synced Google Drive My Work showcases (updates automatically when Drive files/folders change)
+  for (const driveItem of liveDriveProjects) {
     pushUnique({
       ...driveItem,
       source: "drive",
