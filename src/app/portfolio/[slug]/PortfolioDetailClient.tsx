@@ -158,12 +158,14 @@ const BlockRenderer = ({ block }: { block: BlockData }) => {
       if (!block.content) return null;
       return (
         <div className="px-6 md:px-12 max-w-7xl mx-auto py-8">
-          <div className="rounded-3xl overflow-hidden relative aspect-video bg-surface border border-border">
-            {/\.(mp4|webm)$/i.test(block.content) ? (
-              <video autoPlay loop muted playsInline controls className="w-full h-full object-cover block">
+          {/\.(mp4|webm)$/i.test(block.content) ? (
+            <div className="rounded-3xl overflow-hidden bg-black border border-border max-w-4xl mx-auto">
+              <video autoPlay loop muted playsInline controls className="w-full h-auto max-h-[82vh] block mx-auto">
                 <source src={block.content} />
               </video>
-            ) : (
+            </div>
+          ) : (
+            <div className="rounded-3xl overflow-hidden relative aspect-video bg-surface border border-border">
               <iframe
                 src={getEmbedUrl(block.content)}
                 className="w-full h-full block"
@@ -171,8 +173,8 @@ const BlockRenderer = ({ block }: { block: BlockData }) => {
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       );
 
@@ -193,6 +195,91 @@ const BlockRenderer = ({ block }: { block: BlockData }) => {
       return null;
   }
 };
+
+type DriveVideoType = NonNullable<PortfolioProject["videos"]>[number];
+
+function DriveVideoCard({ video, idx }: { video: DriveVideoType; idx: number }) {
+  const [ratio, setRatio] = useState<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const orientationLabel =
+    ratio === null
+      ? ""
+      : ratio < 0.85
+      ? "Vertical"
+      : ratio > 1.15
+      ? "Widescreen"
+      : "Square";
+
+  return (
+    <div className="break-inside-avoid mb-6 bg-surface rounded-3xl overflow-hidden border border-border shadow-sm hover:shadow-xl hover:border-brand-red/35 transition-all duration-300 flex flex-col">
+      <div
+        className="relative w-full bg-black overflow-hidden"
+        style={ratio ? { aspectRatio: String(ratio) } : undefined}
+      >
+        {!isPlaying ? (
+          <button
+            type="button"
+            onClick={() => setIsPlaying(true)}
+            aria-label={`Play ${video.title}`}
+            className="group relative w-full block cursor-pointer text-left"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={video.thumbnailUrl}
+              alt={video.title}
+              referrerPolicy="no-referrer"
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth > 0 && naturalHeight > 0) {
+                  setRatio(naturalWidth / naturalHeight);
+                }
+              }}
+              className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]"
+              loading={idx < 4 ? "eager" : "lazy"}
+            />
+            <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+              <span className="w-14 h-14 rounded-full bg-brand-red text-white shadow-xl shadow-brand-red/40 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                <Play size={22} className="fill-white ml-0.5" />
+              </span>
+            </div>
+            {orientationLabel && (
+              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
+                {orientationLabel}
+              </span>
+            )}
+          </button>
+        ) : (
+          <iframe
+            src={video.embedUrl}
+            title={video.title}
+            className="absolute inset-0 w-full h-full"
+            allow="autoplay; fullscreen"
+            allowFullScreen
+          />
+        )}
+      </div>
+
+      <div className="px-5 py-4 flex items-center justify-between gap-3 border-t border-border/60 bg-surface">
+        <div className="min-w-0">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-muted block">
+            Clip {String(idx + 1).padStart(2, "0")}
+          </span>
+          <h3 className="text-sm font-bold text-foreground truncate">{video.title}</h3>
+        </div>
+        <a
+          href={video.viewUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-heavy/60 hover:bg-brand-red hover:text-white text-foreground text-xs font-bold transition-colors shrink-0"
+        >
+          <span>Drive</span>
+          <ArrowUpRight size={12} />
+        </a>
+      </div>
+    </div>
+  );
+}
 
 export default function PortfolioDetailClient({
   project,
@@ -503,40 +590,17 @@ export default function PortfolioDetailClient({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div
+              className={
+                project.videos.length === 1
+                  ? "max-w-4xl mx-auto"
+                  : project.videos.length === 2
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-6 items-start"
+                    : "columns-1 sm:columns-2 lg:columns-3 gap-6"
+              }
+            >
               {project.videos.map((video, idx) => (
-                <div
-                  key={video.id}
-                  className="bg-surface rounded-3xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-shadow flex flex-col"
-                >
-                  <div className="relative aspect-video w-full bg-black">
-                    <iframe
-                      src={video.embedUrl}
-                      title={video.title}
-                      className="absolute inset-0 w-full h-full"
-                      allow="autoplay; fullscreen"
-                      allowFullScreen
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="px-5 py-4 flex items-center justify-between gap-3 border-t border-border/60">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-muted block">
-                        Clip {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <h3 className="text-sm font-bold text-foreground truncate">{video.title}</h3>
-                    </div>
-                    <a
-                      href={video.viewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-heavy/60 hover:bg-brand-red hover:text-white text-foreground text-xs font-bold transition-colors shrink-0"
-                    >
-                      <span>Drive</span>
-                      <ArrowUpRight size={12} />
-                    </a>
-                  </div>
-                </div>
+                <DriveVideoCard key={video.id} video={video} idx={idx} />
               ))}
             </div>
           </section>
