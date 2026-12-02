@@ -444,27 +444,30 @@ export default function PortfolioDetailClient({
             </div>
 
             <div
-              className={`grid gap-5 ${galleryImages.length === 1
-                ? "grid-cols-1 max-w-4xl mx-auto"
-                : galleryImages.length === 2
-                  ? "grid-cols-1 md:grid-cols-2"
-                  : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                }`}
+              className={
+                galleryImages.length === 1
+                  ? "max-w-4xl mx-auto"
+                  : galleryImages.length === 2
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-6 items-start"
+                    : "columns-1 sm:columns-2 lg:columns-3 gap-5"
+              }
             >
               {galleryImages.map((mediaUrl, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => setLightboxIndex(i)}
-                  className="w-full aspect-[4/3] relative bg-surface rounded-3xl overflow-hidden group cursor-pointer border border-border shadow-sm hover:shadow-xl hover:border-brand-red/40 transition-all duration-300 text-left"
+                  className={`w-full relative bg-surface rounded-3xl overflow-hidden group cursor-pointer border border-border shadow-sm hover:shadow-xl hover:border-brand-red/40 transition-all duration-300 text-left block ${
+                    galleryImages.length >= 3 ? "break-inside-avoid mb-5" : ""
+                  }`}
                 >
                   <MediaRenderer
-                    intrinsic={false}
+                    intrinsic={true}
                     url={mediaUrl}
-                    className="w-full h-full group-hover:scale-105 transition-transform duration-700"
+                    className="w-full group-hover:scale-[1.03] transition-transform duration-700"
                   />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 text-black rounded-full p-3 shadow-lg">
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center pointer-events-none">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-black rounded-full p-3 shadow-lg">
                       <ZoomIn size={18} />
                     </span>
                   </div>

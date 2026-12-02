@@ -36,6 +36,132 @@ const catColors: Record<string, string> = {
   "Social Media Design": "bg-brand-red/10 text-brand-red border-brand-red/20",
 };
 
+function getSourceLabel(project: PortfolioProject): string {
+  if (project.source === "drive") {
+    if (project.videos?.length) return `${project.videos.length} Videos`;
+    if (project.pdfPreviewUrl) return "PDF Portfolio";
+    return `${project.gallery?.length || 10} Works`;
+  }
+  return "Case Study";
+}
+
+function FeaturedProjectCard({ project }: { project: PortfolioProject }) {
+  const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const catColor =
+    catColors[project.catId] || "bg-brand-red/10 text-brand-red border-brand-red/20";
+  const sourceLabel = getSourceLabel(project);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45 }}
+      className="mb-10"
+    >
+      <Link
+        href={`/portfolio/${project.slug}`}
+        className="group grid grid-cols-1 lg:grid-cols-12 bg-surface border border-border colorful-card rounded-[2rem] overflow-hidden shadow-[0_14px_45px_rgba(28,27,24,0.05)]"
+      >
+        {/* Left: Natural Orientation Preview */}
+        <div className="lg:col-span-7 relative bg-surface-heavy/30 flex items-center justify-center overflow-hidden min-h-[260px]">
+          {!imgLoaded && !imgError && (
+            <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/30 via-surface-heavy/60 to-surface-heavy/30 animate-pulse" />
+          )}
+          {!imgError && project.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={project.image}
+              alt={project.title}
+              referrerPolicy="no-referrer"
+              className={`w-full h-auto max-h-[540px] object-contain block transition-transform duration-700 group-hover:scale-[1.02] ${
+                imgLoaded ? "opacity-100" : "opacity-0"
+              }`}
+              onLoad={() => setImgLoaded(true)}
+              onError={() => setImgError(true)}
+              loading="eager"
+            />
+          ) : (
+            <div className="w-full py-20 flex items-center justify-center">
+              <Layers size={28} className="text-brand-red" />
+            </div>
+          )}
+
+          <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full bg-brand-red text-white shadow-sm">
+              <Sparkles size={11} />
+              <span>Featured Work</span>
+            </span>
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border bg-white/95 backdrop-blur-md shadow-sm ${catColor}`}
+            >
+              {project.catId}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Editorial Details & Hierarchy */}
+        <div className="lg:col-span-5 p-7 md:p-10 flex flex-col justify-between gap-6">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-medium">
+              <span>{project.client || project.role || "Antor Kumar Biswas"}</span>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-background border border-border text-[10px] font-bold uppercase tracking-wider text-foreground">
+                  {sourceLabel}
+                </span>
+                <span className="font-mono">{project.year}</span>
+              </div>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-serif font-bold text-foreground leading-tight group-hover:text-brand-red transition-colors">
+              {project.title}
+            </h2>
+
+            {project.overview && (
+              <p className="text-sm md:text-base text-muted leading-relaxed line-clamp-4">
+                {project.overview}
+              </p>
+            )}
+
+            {Array.isArray(project.tools) && project.tools.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {project.tools.slice(0, 4).map((tool) => (
+                  <span
+                    key={tool}
+                    className="text-[11px] font-semibold px-3 py-1 rounded-full bg-background border border-border text-foreground/80"
+                  >
+                    {tool}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-5 border-t border-border/70 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              {Array.isArray(project.results) &&
+                project.results.slice(0, 2).map((r) => (
+                  <div key={r.label}>
+                    <span className="block text-base font-black text-brand-red leading-none">
+                      {r.value}
+                    </span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted font-bold">
+                      {r.label}
+                    </span>
+                  </div>
+                ))}
+            </div>
+            <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background group-hover:bg-brand-red group-hover:text-white text-xs font-bold uppercase tracking-wider transition-colors">
+              <span>Explore</span>
+              <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
 function ProjectCard({ project, index }: { project: PortfolioProject; index: number }) {
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -43,28 +169,25 @@ function ProjectCard({ project, index }: { project: PortfolioProject; index: num
   const catColor =
     catColors[project.catId] || "bg-brand-red/10 text-brand-red border-brand-red/20";
 
-  const sourceLabel =
-    project.source === "drive"
-      ? project.videos?.length
-        ? `${project.videos.length} Videos`
-        : project.pdfPreviewUrl
-        ? "PDF Portfolio"
-        : `${project.gallery?.length || 10} Works`
-      : "Case Study";
+  const sourceLabel = getSourceLabel(project);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.35) }}
-      className="h-full"
+      className="break-inside-avoid mb-6"
     >
       <Link
         href={`/portfolio/${project.slug}`}
-        className="bg-surface border border-border colorful-card rounded-3xl overflow-hidden flex flex-col h-full group shadow-[0_8px_30px_rgba(0,0,0,0.02)]"
+        className="bg-surface border border-border colorful-card rounded-3xl overflow-hidden flex flex-col group shadow-[0_8px_30px_rgba(0,0,0,0.02)]"
       >
-        {/* Thumbnail */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-heavy/40">
+        {/* Natural-Orientation Image Frame (Zero Cropping) */}
+        <div
+          className={`relative w-full overflow-hidden bg-surface-heavy/30 ${
+            !imgLoaded && !imgError ? "min-h-[220px]" : ""
+          }`}
+        >
           {!imgLoaded && !imgError && (
             <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/30 via-surface-heavy/60 to-surface-heavy/30 animate-pulse" />
           )}
@@ -75,7 +198,7 @@ function ProjectCard({ project, index }: { project: PortfolioProject; index: num
               src={project.image}
               alt={project.title}
               referrerPolicy="no-referrer"
-              className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+              className={`w-full h-auto block transition-transform duration-700 group-hover:scale-[1.03] ${
                 imgLoaded ? "opacity-100" : "opacity-0"
               }`}
               onLoad={() => setImgLoaded(true)}
@@ -83,7 +206,7 @@ function ProjectCard({ project, index }: { project: PortfolioProject; index: num
               loading={index < 6 ? "eager" : "lazy"}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-surface-heavy via-background to-surface">
+            <div className="w-full py-16 flex items-center justify-center bg-gradient-to-br from-surface-heavy via-background to-surface">
               <div className="text-center px-6">
                 <div className="w-12 h-12 rounded-2xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center mx-auto mb-2">
                   <Layers size={20} className="text-brand-red" />
@@ -96,31 +219,31 @@ function ProjectCard({ project, index }: { project: PortfolioProject; index: num
           {/* Subtle top badges */}
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-white/90 backdrop-blur-md shadow-sm ${catColor}`}
+              className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border bg-white/95 backdrop-blur-md shadow-sm ${catColor}`}
             >
               {project.catId}
             </span>
 
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-background/90 text-foreground border border-border backdrop-blur-md shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-background/95 text-foreground border border-border backdrop-blur-md shadow-sm">
               {sourceLabel}
             </span>
           </div>
         </div>
 
         {/* Body */}
-        <div className="p-6 flex flex-col flex-1 justify-between gap-4">
+        <div className="p-6 flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-[11px] text-muted font-medium">
               <span className="truncate">{project.client || project.role || "Antor Biswas"}</span>
               <span className="font-mono shrink-0">{project.year}</span>
             </div>
 
-            <h3 className="text-xl font-serif font-bold text-foreground leading-snug line-clamp-2 group-hover:text-brand-red transition-colors">
+            <h3 className="text-lg md:text-xl font-serif font-bold text-foreground leading-snug group-hover:text-brand-red transition-colors">
               {project.title}
             </h3>
 
             {project.overview && (
-              <p className="text-sm text-muted leading-relaxed line-clamp-2">
+              <p className="text-sm text-muted leading-relaxed line-clamp-3">
                 {project.overview}
               </p>
             )}
@@ -265,7 +388,7 @@ export default function PortfolioClient({
           </div>
         </motion.div>
 
-        {/* PROJECTS GRID */}
+        {/* PROJECTS HIERARCHICAL MASONRY SHOWCASE */}
         {filteredProjects.length === 0 ? (
           <div className="bg-surface border border-border rounded-3xl py-20 px-6 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-background border border-border flex items-center justify-center mx-auto">
@@ -285,11 +408,38 @@ export default function PortfolioClient({
               {isBn ? "সব কাজ দেখুন" : "Show All Works"}
             </button>
           </div>
+        ) : filteredProjects.length === 1 ? (
+          <div className="max-w-5xl mx-auto">
+            <FeaturedProjectCard project={filteredProjects[0]} />
+          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProjects.map((project, index) => (
-              <ProjectCard key={`${project.id}-${project.slug}`} project={project} index={index} />
-            ))}
+          <div>
+            {/* Tier 1: Lead Highlight Card */}
+            <FeaturedProjectCard project={filteredProjects[0]} />
+
+            {/* Tier 2: Editorial Masonry Section Header */}
+            <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-3 mb-7">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2 h-2 rounded-full bg-brand-red" />
+                <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-muted">
+                  {isBn
+                    ? `সম্পূর্ণ প্রজেক্ট ও সংগ্রহশালা (${filteredProjects.length - 1})`
+                    : `All Archives & Case Studies (${filteredProjects.length - 1})`}
+                </h2>
+              </div>
+              <span className="text-[11px] font-medium text-muted hidden sm:inline">
+                {isBn
+                  ? "প্রতিটি কাজ মূল অনুপাত অনুযায়ী প্রদর্শিত"
+                  : "Displayed in original artwork orientation"}
+              </span>
+            </div>
+
+            {/* Responsive Natural-Aspect Masonry */}
+            <div className="columns-1 sm:columns-2 lg:columns-3 gap-6">
+              {filteredProjects.slice(1).map((project, index) => (
+                <ProjectCard key={`${project.id}-${project.slug}`} project={project} index={index} />
+              ))}
+            </div>
           </div>
         )}
 
