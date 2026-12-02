@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { drivePortfolioProjects, type DriveVideoItem } from "@/lib/driveData";
 import {
+  extractDriveSources,
   getLiveDrivePortfolioProjects,
   type CustomDriveSource,
 } from "@/lib/drive-sync";
@@ -79,17 +80,7 @@ function normalizeCuratedProject(raw: Record<string, unknown>): PortfolioProject
 async function getCustomDriveSources(): Promise<CustomDriveSource[]> {
   try {
     const rec = await prisma.content.findUnique({ where: { id: "drive_sources" } });
-    const data = rec?.data;
-    if (
-      data &&
-      typeof data === "object" &&
-      !Array.isArray(data) &&
-      "sources" in data &&
-      Array.isArray((data as { sources?: unknown }).sources)
-    ) {
-      return (data as { sources: CustomDriveSource[] }).sources;
-    }
-    return [];
+    return extractDriveSources(rec?.data);
   } catch {
     return [];
   }

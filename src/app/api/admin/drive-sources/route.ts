@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import {
+  extractDriveSources,
   getBuiltInDriveSummary,
   inspectDriveLink,
   parseDriveLink,
@@ -14,23 +15,10 @@ export const dynamic = "force-dynamic";
 
 const CONTENT_ID = "drive_sources";
 
-function extractSources(data: unknown): CustomDriveSource[] {
-  if (
-    data &&
-    typeof data === "object" &&
-    !Array.isArray(data) &&
-    "sources" in data &&
-    Array.isArray((data as { sources?: unknown }).sources)
-  ) {
-    return (data as { sources: CustomDriveSource[] }).sources;
-  }
-  return [];
-}
-
 async function readStoredSources(): Promise<CustomDriveSource[]> {
   try {
     const rec = await prisma.content.findUnique({ where: { id: CONTENT_ID } });
-    return extractSources(rec?.data);
+    return extractDriveSources(rec?.data);
   } catch (err) {
     console.error("Failed reading drive_sources:", err);
     return [];

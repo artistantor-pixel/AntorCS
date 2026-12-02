@@ -76,6 +76,19 @@ function decodeHtmlEntities(input: string): string {
     .trim();
 }
 
+export function extractDriveSources(data: unknown): CustomDriveSource[] {
+  if (
+    data &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    "sources" in data &&
+    Array.isArray((data as { sources?: unknown }).sources)
+  ) {
+    return (data as { sources: unknown[] }).sources as unknown as CustomDriveSource[];
+  }
+  return [];
+}
+
 /** Parses any Google Drive folder link, file link, open?id= link, or raw Drive ID. */
 export function parseDriveLink(
   rawUrl: string
