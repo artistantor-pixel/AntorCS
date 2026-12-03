@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Layers, Play, Sparkles, FileText } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import DriveAutoplayVideo from "@/components/ui/DriveAutoplayVideo";
 import type { PortfolioProject } from "@/lib/portfolio-loader";
 
 function getBadgeLabel(project: PortfolioProject): string {
@@ -17,7 +18,8 @@ function getBadgeLabel(project: PortfolioProject): string {
 function SpotlightCard({ project }: { project: PortfolioProject }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const isVideo = Boolean(project.videos?.length);
+  const leadVideo = project.videos?.[0];
+  const isVideo = Boolean(leadVideo);
   const isPdf = Boolean(project.pdfPreviewUrl);
 
   return (
@@ -32,53 +34,70 @@ function SpotlightCard({ project }: { project: PortfolioProject }) {
         href={`/portfolio/${project.slug}`}
         className="group relative flex flex-col justify-between h-full rounded-[2rem] bg-white/85 backdrop-blur-xl border border-border/80 hover:border-brand-red/35 overflow-hidden shadow-[0_20px_50px_rgba(28,27,24,0.05)] hover:shadow-[0_26px_60px_rgba(234,63,64,0.10)] transition-all duration-500"
       >
-        {/* Natural-aspect framed preview area */}
+        {/* Natural-aspect framed preview area (autoplay video with zero overlay when video project) */}
         <div className="relative w-full bg-gradient-to-br from-surface-heavy/45 via-background/50 to-surface-heavy/20 p-4 sm:p-6 flex items-center justify-center overflow-hidden min-h-[260px] sm:min-h-[340px]">
-          {!loaded && !error && (
-            <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/20 via-surface-heavy/45 to-surface-heavy/20 animate-pulse" />
-          )}
-
-          {!error && project.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={project.image}
-              alt={project.title}
-              referrerPolicy="no-referrer"
-              onLoad={() => setLoaded(true)}
-              onError={() => setError(true)}
-              className={`w-full h-auto max-h-[400px] object-contain rounded-2xl shadow-md transition-transform duration-700 group-hover:scale-[1.03] ${
-                loaded ? "opacity-100" : "opacity-0"
-              }`}
+          {leadVideo ? (
+            <DriveAutoplayVideo
+              video={leadVideo}
+              maxHeightClass="max-h-[420px]"
+              className="rounded-2xl shadow-md"
             />
           ) : (
-            <div className="py-20 flex flex-col items-center gap-2 text-muted">
-              <Layers size={28} className="text-brand-red" />
-              <span className="text-xs font-bold">{project.catId}</span>
-            </div>
+            <>
+              {!loaded && !error && (
+                <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/20 via-surface-heavy/45 to-surface-heavy/20 animate-pulse" />
+              )}
+
+              {!error && project.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  referrerPolicy="no-referrer"
+                  onLoad={() => setLoaded(true)}
+                  onError={() => setError(true)}
+                  className={`w-full h-auto max-h-[400px] object-contain rounded-2xl shadow-md transition-transform duration-700 group-hover:scale-[1.03] ${
+                    loaded ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              ) : (
+                <div className="py-20 flex flex-col items-center gap-2 text-muted">
+                  <Layers size={28} className="text-brand-red" />
+                  <span className="text-xs font-bold">{project.catId}</span>
+                </div>
+              )}
+
+              {/* Top Floating Pills (kept only on static artwork cards, never on videos) */}
+              <div className="absolute top-5 left-5 right-5 flex items-center justify-between gap-2 pointer-events-none">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-red text-white text-[10px] font-bold uppercase tracking-widest shadow-md">
+                  <Sparkles size={11} />
+                  <span>Featured</span>
+                </span>
+
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-border text-[10px] font-bold uppercase tracking-wider text-foreground shadow-sm">
+                  {isPdf && <FileText size={10} className="text-brand-red" />}
+                  <span>{getBadgeLabel(project)}</span>
+                </span>
+              </div>
+            </>
           )}
-
-          {/* Top Floating Pills */}
-          <div className="absolute top-5 left-5 right-5 flex items-center justify-between gap-2 pointer-events-none">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-red text-white text-[10px] font-bold uppercase tracking-widest shadow-md">
-              <Sparkles size={11} />
-              <span>Featured</span>
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-border text-[10px] font-bold uppercase tracking-wider text-foreground shadow-sm">
-              {isVideo && <Play size={10} className="text-brand-red fill-brand-red" />}
-              {isPdf && <FileText size={10} className="text-brand-red" />}
-              <span>{getBadgeLabel(project)}</span>
-            </span>
-          </div>
         </div>
 
         {/* Bottom Editorial Details */}
         <div className="p-6 sm:p-8 flex flex-col justify-between gap-5 bg-white/90">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-medium">
-              <span className="text-brand-red font-bold uppercase tracking-wider text-[11px]">
-                {project.catId}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-brand-red font-bold uppercase tracking-wider text-[11px]">
+                  {project.catId}
+                </span>
+                {isVideo && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-red/10 text-brand-red text-[10px] font-bold uppercase tracking-wider">
+                    <Play size={9} className="fill-current" />
+                    <span>{getBadgeLabel(project)}</span>
+                  </span>
+                )}
+              </div>
               <span className="font-mono">
                 {project.client ? `${project.client} · ` : ""}
                 {project.year}
@@ -127,7 +146,8 @@ function CompactProjectCard({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const isVideo = Boolean(project.videos?.length);
+  const leadVideo = project.videos?.[0];
+  const isVideo = Boolean(leadVideo);
 
   return (
     <motion.div
@@ -142,42 +162,62 @@ function CompactProjectCard({
         className="group h-full flex flex-col justify-between rounded-3xl bg-white/85 backdrop-blur-md border border-border/80 hover:border-brand-red/35 colorful-card overflow-hidden shadow-[0_8px_30px_rgba(28,27,24,0.03)] p-4 sm:p-5 gap-4"
       >
         <div className="relative w-full rounded-2xl overflow-hidden bg-surface-heavy/30 flex items-center justify-center min-h-[180px]">
-          {!loaded && !error && (
-            <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/25 via-surface-heavy/50 to-surface-heavy/25 animate-pulse" />
-          )}
-
-          {!error && project.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={project.image}
-              alt={project.title}
-              referrerPolicy="no-referrer"
-              onLoad={() => setLoaded(true)}
-              onError={() => setError(true)}
-              className={`w-full h-auto max-h-[250px] object-contain block transition-transform duration-500 group-hover:scale-[1.03] ${
-                loaded ? "opacity-100" : "opacity-0"
-              }`}
-              loading="lazy"
+          {leadVideo ? (
+            <DriveAutoplayVideo
+              video={leadVideo}
+              maxHeightClass="max-h-[280px]"
+              className="rounded-2xl"
             />
           ) : (
-            <div className="py-12 flex items-center justify-center text-brand-red">
-              <Layers size={22} />
-            </div>
-          )}
+            <>
+              {!loaded && !error && (
+                <div className="absolute inset-0 bg-gradient-to-r from-surface-heavy/25 via-surface-heavy/50 to-surface-heavy/25 animate-pulse" />
+              )}
 
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-            <span className="px-2.5 py-1 rounded-full bg-white/95 border border-border text-[9px] font-bold uppercase tracking-wider text-foreground shadow-sm">
-              {project.catId}
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-foreground/90 text-background text-[9px] font-bold uppercase tracking-wider shadow-sm">
-              {isVideo && <Play size={9} className="fill-current" />}
-              <span>{getBadgeLabel(project)}</span>
-            </span>
-          </div>
+              {!error && project.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  referrerPolicy="no-referrer"
+                  onLoad={() => setLoaded(true)}
+                  onError={() => setError(true)}
+                  className={`w-full h-auto max-h-[250px] object-contain block transition-transform duration-500 group-hover:scale-[1.03] ${
+                    loaded ? "opacity-100" : "opacity-0"
+                  }`}
+                  loading="lazy"
+                />
+              ) : (
+                <div className="py-12 flex items-center justify-center text-brand-red">
+                  <Layers size={22} />
+                </div>
+              )}
+
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 border border-border text-[9px] font-bold uppercase tracking-wider text-foreground shadow-sm">
+                  {project.catId}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-foreground/90 text-background text-[9px] font-bold uppercase tracking-wider shadow-sm">
+                  <span>{getBadgeLabel(project)}</span>
+                </span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex flex-col flex-1 justify-between gap-3 px-1">
           <div>
+            {isVideo && (
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red">
+                  {project.catId}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-foreground/90 text-background text-[9px] font-bold uppercase tracking-wider">
+                  <Play size={8} className="fill-current" />
+                  <span>{getBadgeLabel(project)}</span>
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2 text-[11px] text-muted font-medium mb-1">
               <span className="truncate">{project.client || project.role || "Antor Biswas"}</span>
               <span className="font-mono shrink-0">{project.year}</span>
