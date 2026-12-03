@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
@@ -16,6 +16,10 @@ import {
   Download,
   Smartphone,
   CheckCircle2,
+  Share2,
+  Copy,
+  Check,
+  Link2,
 } from "lucide-react";
 import { CONTACT_INFO, getWhatsAppUrl } from "@/config/contact";
 
@@ -24,7 +28,59 @@ export default function FooterSection() {
   const { isInstalled, canPromptInstall, triggerInstall } = usePwa();
   const [linksOpen, setLinksOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shareUrl, setShareUrl] = useState("https://antorcs.vercel.app");
   const isBn = lang === "bn";
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      queueMicrotask(() => setShareUrl(window.location.origin));
+    }
+  }, []);
+
+  const copyPortfolioLink = async () => {
+    const url = typeof window !== "undefined" ? window.location.origin : shareUrl;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      const input = document.createElement("input");
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      document.body.removeChild(input);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    const url = typeof window !== "undefined" ? window.location.origin : shareUrl;
+    const shareTitle = `${CONTACT_INFO.name} — Creative Designer & Animator`;
+    const shareText = isBn
+      ? `${CONTACT_INFO.name}-এর পোর্টফোলিও ওয়েবসাইট দেখুন:`
+      : `Explore ${CONTACT_INFO.name}'s portfolio & creative works:`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+    await copyPortfolioLink();
+  };
+
+  const encodedShareUrl = encodeURIComponent(shareUrl);
+  const encodedShareText = encodeURIComponent(
+    isBn
+      ? `${CONTACT_INFO.name}-এর পোর্টফোলিও দেখুন — ${shareUrl}`
+      : `Check out ${CONTACT_INFO.name}'s Creative Portfolio — ${shareUrl}`
+  );
+  const displayHost = shareUrl.replace(/^https?:\/\//, "");
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -172,6 +228,87 @@ export default function FooterSection() {
                   </span>
                 </div>
               </button>
+            </div>
+
+            {/* Share Portfolio Link Card */}
+            <div className="mt-3 max-w-sm rounded-2xl border border-border/80 bg-white/75 backdrop-blur-md p-3.5 shadow-sm">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-brand-red/10 text-brand-red flex items-center justify-center shrink-0">
+                    <Link2 size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-foreground truncate">
+                      {isBn ? "পোর্টফোলিও লিংক শেয়ার করুন" : "Share Portfolio Link"}
+                    </p>
+                    <p className="text-[11px] text-muted truncate">{displayHost}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={copyPortfolioLink}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer active:scale-95 ${
+                      copied
+                        ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/25"
+                        : "bg-background hover:bg-foreground hover:text-white text-foreground border border-border"
+                    }`}
+                  >
+                    {copied ? <Check size={12} /> : <Copy size={12} />}
+                    <span>
+                      {copied
+                        ? isBn
+                          ? "কপি হয়েছে"
+                          : "Copied"
+                        : isBn
+                          ? "লিংক কপি"
+                          : "Copy"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    title={isBn ? "সবার সাথে শেয়ার করুন" : "Share with others"}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-red px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-brand-red/90 transition-all cursor-pointer active:scale-95"
+                  >
+                    <Share2 size={12} />
+                    <span>{isBn ? "শেয়ার" : "Share"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Social Share Links */}
+              <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-[11px]">
+                <span className="text-muted font-medium mr-1">
+                  {isBn ? "সরাসরি পাঠান:" : "Send via:"}
+                </span>
+                <a
+                  href={`https://wa.me/?text=${encodedShareText}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500 hover:text-white font-semibold transition-colors"
+                >
+                  WhatsApp
+                </a>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodedShareUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-blue-500/10 text-blue-700 hover:bg-blue-600 hover:text-white font-semibold transition-colors"
+                >
+                  Facebook
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedShareUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-sky-500/10 text-sky-700 hover:bg-sky-600 hover:text-white font-semibold transition-colors"
+                >
+                  LinkedIn
+                </a>
+              </div>
             </div>
           </div>
 
